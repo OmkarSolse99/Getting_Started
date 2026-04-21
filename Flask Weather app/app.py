@@ -1,8 +1,8 @@
 from flask import Flask, render_template, request, jsonify
 from dotenv import load_dotenv
+import requests
 import os
 from datetime import datetime, timedelta
-import random
 
 # Load environment variables from .env file
 load_dotenv()
@@ -11,90 +11,8 @@ app = Flask(__name__,
             static_folder='static',
             template_folder='static')
 
-# Mock weather data for different cities
-MOCK_WEATHER_DATA = {
-    'london': {
-        'temp': 15,
-        'temp_min': 12,
-        'temp_max': 18,
-        'description': 'Cloudy',
-        'icon': '04d',
-        'humidity': 72,
-        'wind_speed': 4.2,
-        'city': 'London',
-        'country': 'GB'
-    },
-    'paris': {
-        'temp': 18,
-        'temp_min': 15,
-        'temp_max': 21,
-        'description': 'Partly Cloudy',
-        'icon': '02d',
-        'humidity': 65,
-        'wind_speed': 3.8,
-        'city': 'Paris',
-        'country': 'FR'
-    },
-    'new york': {
-        'temp': 22,
-        'temp_min': 19,
-        'temp_max': 25,
-        'description': 'Sunny',
-        'icon': '01d',
-        'humidity': 58,
-        'wind_speed': 5.1,
-        'city': 'New York',
-        'country': 'US'
-    },
-    'tokyo': {
-        'temp': 20,
-        'temp_min': 17,
-        'temp_max': 23,
-        'description': 'Clear',
-        'icon': '01n',
-        'humidity': 55,
-        'wind_speed': 2.5,
-        'city': 'Tokyo',
-        'country': 'JP'
-    },
-    'sydney': {
-        'temp': 25,
-        'temp_min': 22,
-        'temp_max': 28,
-        'description': 'Sunny',
-        'icon': '01d',
-        'humidity': 48,
-        'wind_speed': 6.3,
-        'city': 'Sydney',
-        'country': 'AU'
-    },
-    'dubai': {
-        'temp': 38,
-        'temp_min': 35,
-        'temp_max': 41,
-        'description': 'Hot and Sunny',
-        'icon': '01d',
-        'humidity': 32,
-        'wind_speed': 4.7,
-        'city': 'Dubai',
-        'country': 'AE'
-    },
-    'toronto': {
-        'temp': 12,
-        'temp_min': 9,
-        'temp_max': 15,
-        'description': 'Rainy',
-        'icon': '09d',
-        'humidity': 85,
-        'wind_speed': 7.2,
-        'city': 'Toronto',
-        'country': 'CA'
-    }
-}
-
-# Weather icons for forecast variety
-FORECAST_ICONS = ['01d', '02d', '03d', '04d', '09d', '10d', '13d', '50d']
-WEATHER_CONDITIONS = ['Clear', 'Sunny', 'Cloudy', 'Partly Cloudy', 'Rainy', 'Light Rain', 'Overcast', 'Foggy']
+OPENWEATHERMAP_API_KEY = os.getenv('OPENWEATHERMAP_API_KEY')
+BASE_URL = 'https://api.openweathermap.org/data/2.5'
 
 @app.route('/')
 def index():
@@ -104,7 +22,7 @@ def index():
 @app.route('/api/weather', methods=['POST'])
 def get_weather():
     """
-    Get current weather and 5-day forecast for a city (MOCK DATA).
+    Get current weather and 5-day forecast for a city from OpenWeatherMap API.
     Expected JSON: {"city": "London"}
     Returns: {
         "current": {
@@ -131,42 +49,84 @@ def get_weather():
         if not city:
             return jsonify({'error': 'City name is required'}), 400
         
-        # Look for city in mock data (case-insensitive)
-        city_lower = city.lower()
-        current_weather = None
+        # Fetch current weather from OpenWeatherMap API
+        current_weather_url = f'{BASE_URL}/weather'
+        params = {
+            'q': city,
+            'appid': OPENWEATHERMAP_API_KEY,
+            'units': 'metric'
+        }
         
-        # Check exact match or partial match
-        for city_key, weather_data in MOCK_WEATHER_DATA.items():
-            if city_key.startswith(city_lower) or city_lower in city_key:
-                current_weather = weather_data.copy()
-                break
+        current_response = requests.get(current_weather_url, params=params, timeout=5)
         
-        # If not found, return error
-        if not current_weather:
-            return jsonify({'error': f'City "{city}" not found in our mock database. Try: London, Paris, New York, Tokyo, Sydney, Dubai, or Toronto'}), 404
+        if current_response.status_code == 404:
+            return jsonify({'error': f'City "{city}" not found'}), 404
+        elif current_response.status_code != 200:
+            error_data = current_response.json()
+            error_msg = error_data.get('message', 'Unknown error')
+            print(f'OpenWeatherMap Error ({current_response.status_code}): {error_msg}')
+            return jsonify({'error': f'Weather API error: {error_msg}'}), 500
         
-        # Generate 5-day forecast with some variation
-        forecast = []
-        base_temp = current_weather['temp']
+        current_data = current_response.json()
         
-        for i in range(1, 6):
-            forecast_date = (datetime.now() + timedelta(days=i)).strftime('%Y-%m-%d')
-            temp_variation = random.randint(-5, 5)
+        # Fetch 5-day forecast from OpenWeatherMap API
+        forecast_url = f'{BASE_URL}/forecast'
+        forecast_response = requests.get(forecast_url, params=params, timeout=5)
+        forecast_data = forecast_response.json()
+        
+        # Process current weather
+        current_weather = {
+            'temp': current_data['main']['temp'],
+            'temp_min': current_data['main']['temp_min'],
+            'temp_max': current_data['main']['temp_max'],
+            'description': current_data['weather'][0]['main'],
+            'icon': current_data['weather'][0]['icon'],
+            'humidity': current_data['main']['humidity'],
+            'wind_speed': current_data['wind']['speed'],
+            'city': current_data['name'],
+            'country': current_data['sys']['country']
+        }
+        
+        # Process 5-day forecast (group by day, get one entry per day)
+        forecast_list = forecast_data['list']
+        daily_forecasts = {}
+        
+        for item in forecast_list:
+            # Extract date only (YYYY-MM-DD)
+            date = item['dt_txt'].split(' ')[0]
             
-            forecast_item = {
-                'date': forecast_date,
-                'temp_min': base_temp + temp_variation - 3,
-                'temp_max': base_temp + temp_variation + 3,
-                'icon': random.choice(FORECAST_ICONS),
-                'description': random.choice(WEATHER_CONDITIONS)
-            }
-            forecast.append(forecast_item)
+            if date not in daily_forecasts:
+                daily_forecasts[date] = {
+                    'date': date,
+                    'temps': [],
+                    'icon': item['weather'][0]['icon'],
+                    'description': item['weather'][0]['main']
+                }
+            
+            daily_forecasts[date]['temps'].append(item['main']['temp'])
+        
+        # Convert to list and calculate min/max for each day
+        forecast = []
+        for date in sorted(daily_forecasts.keys())[:5]:
+            day_data = daily_forecasts[date]
+            forecast.append({
+                'date': date,
+                'temp_min': round(min(day_data['temps']), 1),
+                'temp_max': round(max(day_data['temps']), 1),
+                'icon': day_data['icon'],
+                'description': day_data['description']
+            })
         
         return jsonify({
             'current': current_weather,
             'forecast': forecast
         }), 200
     
+    except requests.exceptions.Timeout:
+        return jsonify({'error': 'Request timeout. Please try again.'}), 503
+    except requests.exceptions.RequestException as e:
+        print(f'RequestException: {e}')
+        return jsonify({'error': f'Network error: {str(e)}'}), 503
     except Exception as e:
         import traceback
         print(f'Exception: {e}')
@@ -174,6 +134,11 @@ def get_weather():
         return jsonify({'error': f'An error occurred: {str(e)}'}), 500
 
 if __name__ == '__main__':
-    print('Weather App using MOCK DATA (no API key needed)')
-    print('Try searching for: London, Paris, New York, Tokyo, Sydney, Dubai, Toronto')
+    if not OPENWEATHERMAP_API_KEY:
+        print('ERROR: OPENWEATHERMAP_API_KEY not set in .env file')
+        print('Please create a .env file with your API key. See .env.example for template.')
+        exit(1)
+    
+    print('🌤️  Weather App - Using OpenWeatherMap API')
+    print(f'API Key: {OPENWEATHERMAP_API_KEY[:10]}...')
     app.run(debug=True, host='localhost', port=5000)
