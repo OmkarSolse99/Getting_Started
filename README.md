@@ -1,9 +1,10 @@
 # 🌤️ Flask Weather App
 
-A modern, responsive web application built with Flask that displays current weather conditions and 5-day forecasts. Uses mock data for demonstration purposes (no API key required).
+A modern, responsive web application built with Flask that displays current weather conditions and 5-day forecasts using the OpenWeatherMap API.
 
 ![Python](https://img.shields.io/badge/Python-3.8%2B-blue)
 ![Flask](https://img.shields.io/badge/Flask-2.3.3-green)
+![OpenWeatherMap](https://img.shields.io/badge/API-OpenWeatherMap-orange)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
 ---
@@ -17,7 +18,7 @@ A modern, responsive web application built with Flask that displays current weat
 - **Responsive Design**: Works seamlessly on desktop, tablet, and mobile devices
 - **Weather Icons**: Visual weather condition indicators using OpenWeatherMap icon standards
 - **Persistent Storage**: Uses browser localStorage to maintain search history and temperature preferences
-- **No API Key Required**: Works with mock data for immediate testing
+- **Live API Integration**: Powered by OpenWeatherMap for real, accurate weather data
 
 ---
 
@@ -27,6 +28,7 @@ A modern, responsive web application built with Flask that displays current weat
 |-----------|-----------|
 | **Backend** | Flask 2.3.3 |
 | **Frontend** | HTML5, CSS3, Vanilla JavaScript |
+| **Weather API** | OpenWeatherMap API |
 | **Styling** | Custom CSS with gradient design |
 | **Python Version** | 3.8+ |
 | **Package Manager** | pip |
@@ -38,6 +40,7 @@ A modern, responsive web application built with Flask that displays current weat
 - Python 3.8 or higher
 - pip (Python package manager)
 - Modern web browser (Chrome, Firefox, Safari, Edge)
+- OpenWeatherMap API Key (free tier available)
 
 ---
 
@@ -56,7 +59,24 @@ cd Getting_Started
 cd "Flask Weather app"
 ```
 
-### 3. Create a Virtual Environment (Recommended)
+### 3. Get an OpenWeatherMap API Key
+
+1. Visit [OpenWeatherMap](https://openweathermap.org/api)
+2. Sign up for a free account
+3. Copy your API key from the API keys section
+4. **Note:** New API keys take 10-15 minutes to activate
+
+### 4. Create Environment Configuration
+
+```bash
+# Copy the example file
+cp .env.example .env
+
+# Edit .env and add your API key
+# OPENWEATHERMAP_API_KEY=your_key_here
+```
+
+### 5. Create a Virtual Environment (Recommended)
 
 **On Windows:**
 ```bash
@@ -70,13 +90,13 @@ python3 -m venv venv
 source venv/bin/activate
 ```
 
-### 4. Install Dependencies
+### 6. Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 5. Run the Application
+### 7. Run the Application
 
 ```bash
 python app.py
@@ -84,7 +104,7 @@ python app.py
 
 The application will start on `http://localhost:5000`
 
-### 6. Open in Browser
+### 8. Open in Browser
 
 Navigate to:
 ```
@@ -97,37 +117,51 @@ http://localhost:5000
 
 ```
 Flask Weather app/
-├── app.py                    # Main Flask application
+├── app.py                    # Main Flask application with OpenWeatherMap API integration
 ├── requirements.txt          # Python dependencies
 ├── .gitignore               # Git ignore rules
-├── .env.example             # Example environment variables
+├── .env.example             # Example environment variables template
+├── .env                     # Local environment configuration (not committed)
 └── static/
     ├── index.html           # Main HTML template
     ├── style.css            # Styling and responsive design
-    └── script.js            # Client-side logic
+    └── script.js            # Client-side logic and API interactions
 ```
 
 ---
 
-## 🎯 Available Cities (Mock Data)
+## 🌍 Search Any City Worldwide
 
-The app includes mock weather data for these cities:
+Unlike the previous version, this app now uses real OpenWeatherMap API and supports **any city in the world**:
 
 - 🇬🇧 London
-- 🇫🇷 Paris
-- 🇺🇸 New York
 - 🇯🇵 Tokyo
+- 🇮🇳 Mumbai
+- 🇧🇷 São Paulo
+- 🇮🇹 Rome
+- 🇪🇬 Cairo
 - 🇦🇺 Sydney
-- 🇦🇪 Dubai
-- 🇨🇦 Toronto
-
-Start by searching for any of these cities to see the app in action!
+- ... and thousands more!
 
 ---
 
-## 📡 API Endpoints
+## 📡 API Integration
 
-### Get Weather Data
+### OpenWeatherMap API Endpoints Used
+
+The app uses two endpoints from OpenWeatherMap:
+
+**Current Weather:**
+```
+GET https://api.openweathermap.org/data/2.5/weather?q={city}&appid={API_KEY}&units=metric
+```
+
+**5-Day Forecast:**
+```
+GET https://api.openweathermap.org/data/2.5/forecast?q={city}&appid={API_KEY}&units=metric
+```
+
+### Backend API Endpoint
 
 **Endpoint:** `POST /api/weather`
 
@@ -144,22 +178,22 @@ Start by searching for any of these cities to see the app in action!
   "current": {
     "city": "London",
     "country": "GB",
-    "temp": 15,
-    "temp_min": 12,
-    "temp_max": 18,
-    "description": "Cloudy",
+    "temp": 15.5,
+    "temp_min": 12.3,
+    "temp_max": 18.7,
+    "description": "Partly cloudy",
     "humidity": 72,
     "wind_speed": 4.2,
-    "icon": "04d"
+    "icon": "02d"
   },
   "forecast": [
     {
       "date": "2026-04-22",
-      "temp_min": 9,
-      "temp_max": 15,
-      "description": "Sunny",
-      "icon": "01d"
-    }
+      "temp_min": 11.2,
+      "temp_max": 16.8,
+      "description": "Rainy",
+      "icon": "09d"
+    },
     // ... 4 more days
   ]
 }
@@ -168,7 +202,7 @@ Start by searching for any of these cities to see the app in action!
 **Response (Error - 404):**
 ```json
 {
-  "error": "City \"InvalidCity\" not found in our mock database. Try: London, Paris, New York, Tokyo, Sydney, Dubai, or Toronto"
+  "error": "City \"InvalidCity\" not found"
 }
 ```
 
@@ -177,15 +211,15 @@ Start by searching for any of these cities to see the app in action!
 ## 🎨 User Interface Features
 
 ### Search Section
-- City search input with validation
+- City search input with real-time validation
 - Recent searches dropdown for quick access
 - Clear history button
 
 ### Current Weather Display
 - Large temperature display with unit indicator
-- Weather description and icon
+- Weather description and icon from OpenWeatherMap
 - Humidity percentage
-- Wind speed
+- Wind speed in m/s
 - Temperature range (min/max)
 
 ### 5-Day Forecast
@@ -222,29 +256,14 @@ Create a `.env` file based on `.env.example`:
 cp .env.example .env
 ```
 
-Current environment variables:
+Edit `.env` and add your API key:
 ```
+OPENWEATHERMAP_API_KEY=your_api_key_here
 FLASK_ENV=development
 FLASK_DEBUG=True
 ```
 
----
-
-## 🚢 Upgrading to Real Weather API
-
-To switch from mock data to real OpenWeatherMap API:
-
-1. **Get an API Key**
-   - Visit [OpenWeatherMap](https://openweathermap.org/api)
-   - Sign up for a free account
-   - Copy your API key
-
-2. **Update `.env` file**
-   ```
-   OPENWEATHERMAP_API_KEY=your_api_key_here
-   ```
-
-3. **Replace mock data logic in `app.py`** with actual API calls to OpenWeatherMap
+**Important:** The `.env` file is in `.gitignore` and won't be committed to GitHub for security.
 
 ---
 
@@ -252,23 +271,25 @@ To switch from mock data to real OpenWeatherMap API:
 
 | Issue | Solution |
 |-------|----------|
+| **API Key Invalid (401)** | API keys take 10-15 minutes to activate after creation. Please wait. |
+| **City Not Found** | Verify the city name spelling. Use English city names for best results. |
 | **Port 5000 already in use** | Change port in `app.py`: `app.run(port=5001)` |
 | **Module not found error** | Activate virtual environment and reinstall: `pip install -r requirements.txt` |
 | **CSS/JS not loading** | Clear browser cache (Ctrl+Shift+Del) and reload |
-| **City not found in dropdown** | Search history clears when you click "Clear History" button |
+| **No weather data displayed** | Check that your `.env` file has the correct OpenWeatherMap API key |
 
 ---
 
 ## 📝 Usage Examples
 
 ### Search for Weather
-1. Enter a city name from the available list
+1. Enter a city name (e.g., "London", "Tokyo", "New York")
 2. Click "Search" or press Enter
-3. View current weather and forecast
+3. View current weather and 5-day forecast
 
 ### Toggle Temperature Units
 1. Click the **°C / °F** button in the top right
-2. All temperatures instantly convert
+2. All temperatures instantly convert and preference is saved
 
 ### View Search History
 1. Click the "Recent Cities" dropdown
@@ -298,6 +319,7 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 ## 🎓 Learning Resources
 
 - [Flask Documentation](https://flask.palletsprojects.com/)
+- [OpenWeatherMap API Docs](https://openweathermap.org/api)
 - [JavaScript Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API)
 - [CSS Responsive Design](https://developer.mozilla.org/en-US/docs/Learn/CSS/CSS_layout/Responsive_Design)
 - [LocalStorage API](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage)
@@ -310,7 +332,7 @@ For questions or feedback, please open an issue in the repository.
 
 ---
 
-## 🎉 Quick Start Recap
+## 🚀 Quick Start Recap
 
 ```bash
 # Clone and navigate
@@ -318,6 +340,9 @@ git clone https://github.com/OmkarSolse99/Getting_Started.git
 cd Getting_Started/"Flask Weather app"
 
 # Setup
+cp .env.example .env
+# Edit .env with your OpenWeatherMap API key
+
 python -m venv venv
 venv\Scripts\activate  # Windows
 pip install -r requirements.txt
@@ -327,5 +352,24 @@ python app.py
 
 # Visit http://localhost:5000
 ```
+
+---
+
+## 🎉 Changelog
+
+### v2.0 - OpenWeatherMap API Integration
+- ✅ Replaced mock data with real OpenWeatherMap API
+- ✅ Support for any city worldwide
+- ✅ Real-time weather data
+- ✅ Accurate 5-day forecasts
+- ✅ Enhanced error handling
+
+### v1.0 - Initial Release
+- ✅ Mock weather app prototype
+- ✅ Search history feature
+- ✅ Temperature unit toggle
+- ✅ Responsive design
+
+---
 
 Happy weather tracking! 🌤️
